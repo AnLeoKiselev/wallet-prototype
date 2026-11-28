@@ -3,7 +3,7 @@ const Analytics = (() => {
   const C = window.CONFIG, queue = [];
   const configured = !!(C.amplitudeKey || C.ga4Id);
   let state = null;
-  try { state = localStorage.getItem('consent'); } catch (e) {}
+  try { state = localStorage.getItem('wallet_consent'); } catch (e) {}
   const GA = {};
   let loaded = false;
   function script(src, onload) {
@@ -45,7 +45,7 @@ const Analytics = (() => {
     el.hidden = false;
     el.onclick = e => {
       const a = e.target.dataset.a; if (!a) return;
-      state = a; try { localStorage.setItem('consent', a); } catch (x) {}
+      state = a; try { localStorage.setItem('wallet_consent', a); } catch (x) {}
       el.hidden = true; if (a === 'yes') { load(); onAccept(); }
     };
   }

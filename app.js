@@ -67,6 +67,7 @@ function render() {
   else if (name === 'welcome') name = 'home';
   if ((name === 'card' && !S.cards[id]) || (name === 'connect' && !(S.cards[id] && BANKS[id].touch && S.hasNfc))) name = 'home';
   app.innerHTML = screens[name](id);
+  bindCarousel();
   const key = name + (id || '');
   if (key !== seen) {
     seen = key; window.scrollTo(0, 0);
@@ -76,9 +77,27 @@ function render() {
   }
 }
 
+// Выбранная карта остаётся на виду; свайп по карусели тоже выбирает карту.
+function bindCarousel() {
+  const el = app.querySelector('.carousel'); if (!el) return;
+  const cards = [...el.children], on = el.querySelector('.card.on');
+  if (on) el.scrollLeft = on.offsetLeft - cards[0].offsetLeft;
+  let timer;
+  el.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!el.isConnected) return;
+      const box = el.getBoundingClientRect(), mid = box.left + box.width / 2;
+      const dist = c => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); };
+      const id = cards.reduce((a, b) => dist(b) < dist(a) ? b : a).dataset.id;
+      if (id !== S.active) { actions.pick(id, 'swipe'); save(); }
+    }, 150);
+  }, { passive: true });
+}
+
 const actions = {
   register() { S.registered = true; track('wallet_registered'); go('#home'); },
-  pick(id) { S.active = id; track('wallet_card_selected', { card_type: type(id) }); render(); },
+  pick(id, source = 'tap') { if (id === S.active) return; S.active = id; track('wallet_card_selected', { card_type: type(id), source }); render(); },
   add(id) {
     S.cards[id] = 'added'; S.active = id; track('wallet_card_added', { card_type: type(id) });
     go(BANKS[id].touch && S.hasNfc ? `#connect/${id}` : '#home');
@@ -121,4 +140,4 @@ app.addEventListener('click', e => {
 addEventListener('hashchange', render);
 render();
 Analytics.banner(() => { track('wallet_opened'); });
-try { if (localStorage.getItem('consent') === 'yes') track('wallet_opened'); } catch (e) {}
+try { if (localStorage.getItem('wallet_consent') === 'yes') track('wallet_opened'); } catch (e) {}
