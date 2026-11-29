@@ -5,6 +5,8 @@ const BANKS = {
   cedar: { name: 'Кедр', last: '8817', color: '#ed3c37', touch: false }
 };
 const FRESH = { registered: false, cards: {}, active: null, nfc: false, isDefault: false, hasNfc: true };
+const otpStates = new Map();
+const otpState = id => { let st=otpStates.get(id); if(!st||st.until&&Date.now()>=st.until){st={attempts:0,until:0};otpStates.set(id,st)} return st; };
 let S;
 try { S = { ...FRESH, ...JSON.parse(localStorage.getItem('wallet') || '{}') }; } catch (e) { S = { ...FRESH }; }
 const save = () => { try { localStorage.setItem('wallet', JSON.stringify(S)); } catch (e) {} };
@@ -75,7 +77,7 @@ const screens = {
     const free=Object.keys(BANKS).filter(i=>!S.cards[i]);
     return top('Добавить карту')+`<section class="list-area"><p class="mut">Выберите учебную карту. Реальные реквизиты не нужны.</p>${free.map(i=>`<button class="item add-item" data-do="add" data-id="${i}"><i class="mini-bank bank-${i}">${bankLogo(i)}</i><div>${BANKS[i].name}<small>•••• ${BANKS[i].last}</small></div>${icon('plus')}</button>`).join('')||'<p class="mut">Все карты уже добавлены.</p>'}</section>`;
   },
-  connect: id => top('Подключение оплаты')+`<div class="grow"></div><section class="center connect-intro"><span class="feature-circle">${icon('nfc')}</span><h3>Подключите<br>бесконтактную оплату</h3><p class="mut">После подключения можно имитировать оплату картой на кассах и терминалах.</p><div class="otp-label">Учебный код подтверждения</div><div class="code">0 0 0 0</div></section><div class="grow"></div><section class="bottom-actions"><p class="mut center">Это симуляция. СМС не отправляются.</p><button class="btn" data-do="token" data-id="${id}">Продолжить</button><a class="btn plain" href="#home">Пропустить</a></section>`,
+  connect: id => {const st=otpState(id);return top('Подключение оплаты')+`<div class="grow"></div><section class="center connect-intro"><span class="feature-circle">${icon('nfc')}</span><h3>Подключите<br>бесконтактную оплату</h3><p class="mut">После подключения можно имитировать оплату картой на кассах и терминалах.</p><label class="otp-label" for="otp">Введите учебный код 0000</label><input id="otp" class="code ${st.attempts?'invalid':''}" type="text" maxlength="4" inputmode="numeric" autocomplete="off" value="" placeholder="0000" aria-describedby="otp-error"><p id="otp-error" class="otp-error" role="status">${st.until?'Подключение заблокировано':st.attempts?`Неверный код. Осталось попыток: ${5-st.attempts}/5`:''}</p></section><div class="grow"></div><section class="bottom-actions"><p class="mut center">Это симуляция. СМС не отправляются.</p><button class="btn" data-do="verifyCode" data-id="${id}">Продолжить</button><a class="btn plain" href="#home">Пропустить</a></section>`;},
   card: id => top('Сведения о карте','#cards')+`<section class="details">${cardFace(id)}<div class="status-pill ${status(id)==='token'?'ok':''}">${icon(status(id)==='token'?'check':'nfc')}${status(id)==='token'?'Бесконтактная оплата подключена':BANKS[id].touch?'Не подключена бесконтактная оплата':'Только для оплаты в Интернете'}</div>${BANKS[id].touch&&status(id)!=='token'&&S.hasNfc?`<a class="btn primary-blue" href="#connect/${id}">${icon('nfc')} Подключить бесконтактную оплату</a>`:''}<div class="detail-field"><small>Название карты</small><span>${BANKS[id].name}</span></div><div class="detail-field"><small>Номер карты</small><span>${id==='riviera'?'Visa':'МИР'} •••• ${BANKS[id].last}</span></div><div class="panel">${row('Выбранная для оплаты',S.active===id?'Да':'Нет',S.active===id)}</div>${S.active!==id?`<button class="btn alt" data-do="pick" data-id="${id}">Выбрать карту</button>`:''}<button class="btn danger" data-do="delete" data-id="${id}">Удалить карту из сервиса</button></section>`,
   paying: () => head('Подносим к терминалу', 'Тестовая покупка, 349 ₽') + '<div class="circle wait">))</div>',
   done: () => head('Оплачено', 'Тестовая покупка, 349 ₽. Деньги не списывались.') + '<div class="circle">✓</div><div class="grow"></div><section><a class="btn" href="#home">Готово</a></section>',
@@ -125,6 +127,18 @@ const actions = {
     S.cards[id] = 'added'; S.active = id; track('wallet_card_added', { card_type: type(id) });
     go(BANKS[id].touch && S.hasNfc ? `#connect/${id}` : '#home');
   },
+  verifyCode(id) {
+    const st=otpState(id), input=app.querySelector('#otp');
+    const code=input?.value.trim()||'';
+    if(!st.until&&code==='0000'){otpStates.delete(id);actions.token(id);return;}
+    if(!st.until&&!/^\d{4}$/.test(code)){const error=app.querySelector('#otp-error');if(error)error.textContent='Введите 4 цифры';input?.focus();return;}
+    if(!st.until&&++st.attempts>=5)st.until=Date.now()+15*60*1000;
+    render();
+    if(st.until){
+      const overlay=document.createElement('div');overlay.className='overlay';
+      overlay.innerHTML=`<section class="sheet" role="dialog" aria-modal="true" aria-label="Подключение заблокировано"><div class="handle"></div><span class="feature-circle red">${icon('lock')}</span><h3 class="center">Подключение бесконтактной оплаты заблокировано</h3><p class="mut center">Учебный код введён неверно 5 раз. Повторите попытку через 15 минут.</p><button class="btn" data-do="closeSheet">Понятно</button></section>`;app.appendChild(overlay);overlay.querySelector('button').focus();
+    }else app.querySelector('#otp')?.focus();
+  },
   token(id) { S.cards[id] = 'token'; S.active = id; track('wallet_card_tokenized'); go('#home'); },
   nfc() { S.nfc = true; track('wallet_nfc_enabled'); render(); },
   default() { S.isDefault = true; track('wallet_default_set'); render(); },
@@ -154,7 +168,7 @@ const actions = {
     S.cards[id] = 'revoked'; S.active = id; scenario('token_revoked');
   },
   s_module() { S.hasNfc = !S.hasNfc; scenario(S.hasNfc ? 'nfc_restored' : 'no_nfc_module'); },
-  reset() { S = { ...FRESH, cards: {} }; track('wallet_reset'); go('#welcome'); }
+  reset() { otpStates.clear(); S = { ...FRESH, cards: {} }; track('wallet_reset'); go('#welcome'); }
 };
 // Сценарии включает проверяющий, а не пользователь: отдельное событие, чтобы не смешивать с воронкой.
 function scenario(name) { track('wallet_test_scenario', { scenario: name }); go('#home'); }
