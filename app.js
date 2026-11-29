@@ -63,7 +63,7 @@ const screens = {
     const tiles=all.length&&!online?`<section class="tile-grid"><a class="tile lavender" href="#card/${active}"><span class="tile-icon">${icon('cards')}</span><strong>Сведения о карте</strong><small>Управлять картой</small></a><a class="tile peach" href="#add"><span class="tile-icon">${icon('plus')}</span><strong>Добавить карту</strong><small>Для покупок</small></a></section>`:'';
     return top('Мои карты','#about',topRight)+statusBadge+cardArea+tiles+
       (all.length&&!online?`<section class="payment-actions"><button class="btn ${b?'alt':'primary-blue'}" data-do="pay">${icon('nfc')} Приложить к терминалу</button>${b&&b.fix?b.fix:''}</section>`:'')+
-      (!all.length||online?`<div class="grow"></div><section><div class="promo"><span class="promo-art"></span><div><b>Карты в одном месте</b><small>Добавляйте учебные карты в кошелёк</small></div></div></section>`:'')+
+      (!all.length||online?`<div class="grow"></div><section><div class="promo"><span class="promo-art"></span><div><b>Карты в одном месте</b><small>Добавляйте учебные карты в кошелёк</small></div></div><button class="btn alt" data-do="pay">Проверить оплату касанием</button></section>`:'')+
       `<div class="grow"></div>${fab()}<div class="bottom-space"></div>`;
   },
   cards() {
@@ -110,8 +110,8 @@ function bindCarousel() {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!el.isConnected) return;
-      const box = el.getBoundingClientRect(), mid = box.left + box.width / 2;
-      const dist = c => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); };
+      const box = el.getBoundingClientRect();
+      const dist = c => Math.abs(c.getBoundingClientRect().left - box.left - 16);
       const id = cards.reduce((a, b) => dist(b) < dist(a) ? b : a).dataset.id;
       if (id !== S.active) { actions.pick(id, 'swipe'); save(); }
     }, 150);
