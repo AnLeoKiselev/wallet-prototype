@@ -9,7 +9,20 @@
   try{const h=JSON.parse(sessionStorage.getItem(historyKey)||'[]');if(Array.isArray(h))entries=h.slice(-200).map(e=>e.status==='pending'?{...e,status:'unknown',label:'Страница обновлена; подтверждение потеряно'}:e);}catch{}
   const saveHistory=()=>{try{sessionStorage.setItem(historyKey,JSON.stringify(entries))}catch{}};
   const experimentName=food?'delivery_fee':'wallet_onboarding';
-  const exposureKey=run?'pm_lab_exposure_'+run.id:null;
+  const assignKey=id=>'pm_lab_assignment_'+id;
+  function assign(id,split){let v=storage.get(assignKey(id));if(v!=='A'&&v!=='B'){v=Math.random()*100<split?'B':'A';storage.set(assignKey(id),v)}return v}
+  try{
+    const url=new URL(location.href), raw=url.searchParams.get('experiment');
+    if(raw){
+      const shared=JSON.parse(raw);
+      if(shared.product===product&&typeof shared.id==='string'&&new RegExp('^'+experimentName+'_[a-z0-9]+_[a-z0-9]+$').test(shared.id)&&Number.isInteger(shared.split)&&shared.split>=1&&shared.split<=99&&Number.isFinite(shared.value)&&shared.value>=0&&shared.value<=20){
+        run={id:shared.id,split:shared.split,value:shared.value,variant:assign(shared.id,shared.split),mode:'assigned'};
+        storage.set(key,JSON.stringify(run));
+      }
+      url.searchParams.delete('experiment');history.replaceState(null,'',url.href);
+    }
+  }catch{}
+  const exposureKey=run?'pm_lab_exposure_'+run.id+'_'+run.mode+'_'+run.variant:null;
   let exposed=false;try{exposed=!!(exposureKey&&sessionStorage.getItem(exposureKey));}catch{}
   const meta=()=>run?{experiment_id:run.id,experiment_name:experimentName,experiment_variant:run.variant,experiment_mode:run.mode}:{};
   function exposure(name,p){
@@ -66,11 +79,19 @@
     const mode=node('select','');for(const [value,label] of [['auto','Автоматическое назначение A/B'],['A','Проверить A вручную'],['B','Проверить B вручную']]){const opt=node('option','',label);opt.value=value;mode.append(opt);}
     field('Назначение группы этому браузеру',mode);
     const launch=node('button','pm-primary','Начать новый запуск');launch.type='submit';form.append(launch);
-    const notice=node('p','pm-muted','Настройки локальные: действуют только в этом браузере. Новый запуск создаёт новый ID и перезагружает страницу. Ручные проверки помечаются preview и должны исключаться из оценки эффекта.');
+    const notice=node('p','pm-muted','Настройки локальные. Ссылка позволяет другим браузерам присоединиться к тому же запуску, но централизованного управления нет. Новый запуск создаёт новый ID. Ручные проверки помечаются preview и должны исключаться из оценки эффекта.');
     const error=node('p','pm-error');form.append(error);
-    form.onsubmit=e=>{e.preventDefault();const b=Number(split.value),v=food?Number(price.value):1;if(!Number.isInteger(b)||b<1||b>99||!Number.isFinite(v)||v<0||v>20){error.textContent='Проверьте значения';return}const next={id:experimentName+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7),split:b,value:v,variant:mode.value==='auto'?(Math.random()*100<b?'B':'A'):mode.value,mode:mode.value==='auto'?'assigned':'preview'};if(!storage.set(key,JSON.stringify(next))){error.textContent='Браузер не разрешил сохранить настройки';return}location.reload()};
+    form.onsubmit=e=>{e.preventDefault();const b=Number(split.value),v=food?Number(price.value):1;if(!Number.isInteger(b)||b<1||b>99||!Number.isFinite(v)||v<0||v>20){error.textContent='Проверьте значения';return}const id=experimentName+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);const next={id,split:b,value:v,variant:mode.value==='auto'?assign(id,b):mode.value,mode:mode.value==='auto'?'assigned':'preview'};if(!storage.set(key,JSON.stringify(next))){error.textContent='Браузер не разрешил сохранить настройки';return}location.reload()};
     content.append(state,desc,form,notice);
-    if(run)content.append(btn('Остановить эксперимент',()=>{if(storage.remove(key))location.reload();else error.textContent='Не удалось удалить настройки'}));
+    if(run){
+      const share=new URL(location.href);share.hash='';share.searchParams.delete('lab');share.searchParams.delete('variant');share.searchParams.set('experiment',JSON.stringify({product,id:run.id,split:run.split,value:run.value}));
+      const link=node('input');link.type='url';link.readOnly=true;link.value=share.href;link.setAttribute('aria-label','Ссылка на эксперимент');link.onclick=()=>link.select();
+      content.append(node('strong','','Ссылка для участников'),link,btn('Копировать ссылку',async()=>{try{await navigator.clipboard.writeText(link.value);error.textContent='Ссылка скопирована'}catch{link.focus();link.select();error.textContent='Выделите и скопируйте ссылку вручную'}}));
+      const preview=node('div','pm-row');
+      for(const v of ['A','B'])preview.append(btn('Проверить '+v,()=>{if(storage.set(key,JSON.stringify({...run,variant:v,mode:'preview'})))location.reload();else error.textContent='Не удалось сохранить настройки'}));
+      preview.append(btn('Авто',()=>{if(storage.set(key,JSON.stringify({...run,variant:assign(run.id,run.split),mode:'assigned'})))location.reload();else error.textContent='Не удалось сохранить настройки'}));content.append(preview);
+      content.append(btn('Остановить в этом браузере',()=>{if(storage.remove(key))location.reload();else error.textContent='Не удалось удалить настройки'}));
+    }
   }
   function switchTab(next){tab=next;for(const b of panel.querySelectorAll('[data-tab]'))b.classList.toggle('on',b.dataset.tab===tab);if(tab==='events')eventView();else experimentView()}
   function close(){panel?.remove();panel=null;}
