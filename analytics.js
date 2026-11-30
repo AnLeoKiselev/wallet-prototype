@@ -52,7 +52,10 @@ const Analytics = (() => {
   }
   function send(name, p) {
     if (C.amplitudeKey) {
-      const update=eventToast(name);
+      const toast=eventToast(name);
+      const inspect=window.PMLab?.record(name,p);
+      const update=(status,label,ms)=>{toast(status,label,ms);if(inspect)inspect(status,label);};
+      update('pending','ожидает отправки',12000);
       if(ampFailed)update('error','SDK недоступен');
       else if(ampReady)sendAmplitude(name,p,update);
       else queue.push([name,p,update]);
@@ -84,7 +87,10 @@ const Analytics = (() => {
   function track(name, props = {}) {
     if (location.search.includes('debug')) console.log('event', name, JSON.stringify(props));
     if (state !== 'yes') return;
-    send(name, props);
+    const lab=window.PMLab;
+    const exposure=lab?.exposure(name,props);
+    if(exposure)send('experiment_exposed',exposure);
+    send(name, {...props,...(lab?.meta()||{})});
   }
   function banner(onAccept) {
     if (!configured) return;
