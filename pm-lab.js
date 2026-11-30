@@ -83,6 +83,7 @@
     const error=node('p','pm-error');form.append(error);
     form.onsubmit=e=>{e.preventDefault();const b=Number(split.value),v=food?Number(price.value):1;if(!Number.isInteger(b)||b<1||b>99||!Number.isFinite(v)||v<0||v>20){error.textContent='Проверьте значения';return}const id=experimentName+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);const next={id,split:b,value:v,variant:mode.value==='auto'?assign(id,b):mode.value,mode:mode.value==='auto'?'assigned':'preview'};if(!storage.set(key,JSON.stringify(next))){error.textContent='Браузер не разрешил сохранить настройки';return}location.reload()};
     content.append(state,desc,form,notice);
+    const simulator=node('a','pm-entry','Business Simulator ↗');simulator.href='https://anleokiselev.github.io/food-delivery/simulator/';simulator.target='_blank';simulator.rel='noopener';simulator.style.textDecoration='none';content.append(simulator);
     if(run){
       const share=new URL(location.href);share.hash='';share.searchParams.delete('lab');share.searchParams.delete('variant');share.searchParams.set('experiment',JSON.stringify({product,id:run.id,split:run.split,value:run.value}));
       const link=node('input');link.type='url';link.readOnly=true;link.value=share.href;link.setAttribute('aria-label','Ссылка на эксперимент');link.onclick=()=>link.select();
