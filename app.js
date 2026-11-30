@@ -55,13 +55,13 @@ const row = (a, b, ok) => `<div class="row"><span>${a}</span><b class="${ok ? ''
 const item = id => { const b = BANKS[id]; return `<a class="item" href="#card/${id}"><i class="mini-bank bank-${id}">${bankLogo(id)}</i><div>${b.name}<small>${id==='riviera'?'Visa':'МИР'} •••• ${b.last}${status(id) === 'revoked' ? ' · отозвана банком' : ''}</small></div><span class="more">⋮</span></a>`; };
 
 const screens = {
-  welcome: () => head('Касание', 'Платите телефоном вместо карты') + `<div class="circle">))</div><div class="grow"></div><section><p class="mut center">Учебная регистрация: номер телефона не нужен.</p><button class="btn" data-do="register">${window.PMLab?.directAdd()?'Добавить первую карту':'Начать'}</button></section>`,
+  welcome: () => head('Касание', 'Платите телефоном вместо карты') + `<div class="circle">))</div><div class="grow"></div><section><p class="mut center">Учебная регистрация: номер телефона не нужен.</p><button class="pm-entry" data-pm-lab>PM Lab</button><button class="btn" data-do="register">${window.PMLab?.directAdd()?'Добавить первую карту':'Начать'}</button></section>`,
   home() {
     const b=blocker(), all=ids(), active=S.active, online=!S.hasNfc;
     const cards=all.map(id=>cardFace(id,true)).join('');
     const topRight=`<a href="#cards" class="icon-btn" aria-label="Список карт">${icon('cards')}</a>`;
     const state=online?'Только для оплаты в Интернете':b?(b.reason==='no_card'?'':b.text):'Бесконтактная оплата готова';
-    const statusBadge=`<div class="status-area"><button class="status-icon ${online?'green':b?'soft':'blue'}" data-do="info" aria-label="Сведения об оплате">${icon(online?'globe':'nfc')}</button>${state?`<p>${state}</p>`:''}</div>`;
+    const statusBadge=`<div class="status-area"><button class="status-icon ${online?'green':b?'soft':'blue'}" data-do="info" aria-label="Сведения об оплате">${icon(online?'globe':'nfc')}</button>${state?`<p>${state}</p>`:''}<button type="button" class="pm-entry" style="min-height:32px;padding:5px 12px;font-size:12px" data-pm-lab>PM Lab</button></div>`;
     const cardArea=!all.length?`<section class="empty-area"><a class="empty-card" href="#add"><span class="plus-ring">${icon('plus')}</span><span>Добавить<br>банковскую карту</span></a></section>`:online?`<section><a class="empty-card summary-card" href="#cards"><span class="summary-arrow">${icon('arrow')}</span><span>${all.length} ${all.length===1?'карта':'карты'}<small>только для оплаты в Интернете</small></span></a></section>`:`<div class="carousel">${cards}</div><div class="dots" aria-label="Выбранная карта">${all.map(id=>`<span class="${id===active?'active':''}"></span>`).join('')}</div>`;
     const tiles=all.length&&!online?`<section class="tile-grid"><a class="tile lavender" href="#card/${active}"><span class="tile-icon">${icon('cards')}</span><strong>Сведения о карте</strong><small>Управлять картой</small></a><a class="tile peach" href="#add"><span class="tile-icon">${icon('plus')}</span><strong>Добавить карту</strong><small>Для покупок</small></a></section>`:'';
     return screenHeader('Мои карты','#about',topRight)+statusBadge+cardArea+tiles+
