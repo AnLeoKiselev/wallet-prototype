@@ -55,13 +55,13 @@ const row = (a, b, ok) => `<div class="row"><span>${a}</span><b class="${ok ? ''
 const item = id => { const b = BANKS[id]; return `<a class="item" href="#card/${id}"><i class="mini-bank bank-${id}">${bankLogo(id)}</i><div>${b.name}<small>${id==='riviera'?'Visa':'МИР'} •••• ${b.last}${status(id) === 'revoked' ? ' · отозвана банком' : ''}</small></div><span class="more">⋮</span></a>`; };
 
 const screens = {
-  welcome: () => head('Касание', 'Платите телефоном вместо карты') + `<div class="circle">))</div><div class="grow"></div><section><p class="mut center">Учебная регистрация: номер телефона не нужен.</p><button class="btn" data-do="register">Начать</button></section>`,
+  welcome: () => head('Касание', 'Платите телефоном вместо карты') + `<div class="circle">))</div><div class="grow"></div><section><p class="mut center">Учебная регистрация: номер телефона не нужен.</p><button class="pm-entry" data-pm-lab>PM Lab</button><button class="btn" data-do="register">${window.PMLab?.directAdd()?'Добавить первую карту':'Начать'}</button></section>`,
   home() {
     const b=blocker(), all=ids(), active=S.active, online=!S.hasNfc;
     const cards=all.map(id=>cardFace(id,true)).join('');
     const topRight=`<a href="#cards" class="icon-btn" aria-label="Список карт">${icon('cards')}</a>`;
     const state=online?'Только для оплаты в Интернете':b?(b.reason==='no_card'?'':b.text):'Бесконтактная оплата готова';
-    const statusBadge=`<div class="status-area"><button class="status-icon ${online?'green':b?'soft':'blue'}" data-do="info" aria-label="Сведения об оплате">${icon(online?'globe':'nfc')}</button>${state?`<p>${state}</p>`:''}</div>`;
+    const statusBadge=`<div class="status-area"><button class="status-icon ${online?'green':b?'soft':'blue'}" data-do="info" aria-label="Сведения об оплате">${icon(online?'globe':'nfc')}</button>${state?`<p>${state}</p>`:''}<button type="button" class="pm-entry" style="min-height:32px;padding:5px 12px;font-size:12px" data-pm-lab>PM Lab</button></div>`;
     const cardArea=!all.length?`<section class="empty-area"><a class="empty-card" href="#add"><span class="plus-ring">${icon('plus')}</span><span>Добавить<br>банковскую карту</span></a></section>`:online?`<section><a class="empty-card summary-card" href="#cards"><span class="summary-arrow">${icon('arrow')}</span><span>${all.length} ${all.length===1?'карта':'карты'}<small>только для оплаты в Интернете</small></span></a></section>`:`<div class="carousel">${cards}</div><div class="dots" aria-label="Выбранная карта">${all.map(id=>`<span class="${id===active?'active':''}"></span>`).join('')}</div>`;
     const tiles=all.length&&!online?`<section class="tile-grid"><a class="tile lavender" href="#card/${active}"><span class="tile-icon">${icon('cards')}</span><strong>Сведения о карте</strong><small>Управлять картой</small></a><a class="tile peach" href="#add"><span class="tile-icon">${icon('plus')}</span><strong>Добавить карту</strong><small>Для покупок</small></a></section>`:'';
     return screenHeader('Мои карты','#about',topRight)+statusBadge+cardArea+tiles+
@@ -82,7 +82,7 @@ const screens = {
   card: id => screenHeader('Сведения о карте','#cards')+`<section class="details">${cardFace(id)}<div class="status-pill ${status(id)==='token'?'ok':''}">${icon(status(id)==='token'?'check':'nfc')}${status(id)==='token'?'Бесконтактная оплата подключена':BANKS[id].touch?'Не подключена бесконтактная оплата':'Только для оплаты в Интернете'}</div>${BANKS[id].touch&&status(id)!=='token'&&S.hasNfc?`<a class="btn primary-blue" href="#connect/${id}">${icon('nfc')} Подключить бесконтактную оплату</a>`:''}<div class="detail-field"><small>Название карты</small><span>${BANKS[id].name}</span></div><div class="detail-field"><small>Номер карты</small><span>${id==='riviera'?'Visa':'МИР'} •••• ${BANKS[id].last}</span></div><div class="panel">${row('Выбранная для оплаты',S.active===id?'Да':'Нет',S.active===id)}</div>${S.active!==id?`<button class="btn alt" data-do="pick" data-id="${id}">Выбрать карту</button>`:''}<button class="btn danger" data-do="delete" data-id="${id}">Удалить карту из сервиса</button></section>`,
   paying: () => head('Подносим к терминалу', 'Тестовая покупка, 349 ₽') + '<div class="circle wait">))</div>',
   done: () => head('Оплачено', 'Тестовая покупка, 349 ₽. Деньги не списывались.') + '<div class="circle">✓</div><div class="grow"></div><section><a class="btn" href="#home">Готово</a></section>',
-  about: () => head('О проекте', 'Учебный прототип. Банки и карты вымышленные, платежей нет.') + `<section><h2>ПРОВЕРИТЬ КРАЕВЫЕ СЛУЧАИ</h2><button class="btn alt" data-do="s_nfc">Выключить NFC</button><button class="btn alt" data-do="s_default">Сменить приложение для оплаты</button><button class="btn alt" data-do="s_revoke">Банк отзывает подключение</button><button class="btn alt" data-do="s_module">${S.hasNfc ? 'Телефон без NFC' : 'Вернуть NFC в телефон'}</button><button class="btn alt" data-do="reset">Начать заново</button></section>` + nav('#about')
+  about: () => head('О проекте', 'Учебный прототип. Банки и карты вымышленные, платежей нет.') + `<section><button class="pm-entry" data-pm-lab>PM Lab · Аналитика и эксперименты</button><h2>ПРОВЕРИТЬ КРАЕВЫЕ СЛУЧАИ</h2><button class="btn alt" data-do="s_nfc">Выключить NFC</button><button class="btn alt" data-do="s_default">Сменить приложение для оплаты</button><button class="btn alt" data-do="s_revoke">Банк отзывает подключение</button><button class="btn alt" data-do="s_module">${S.hasNfc ? 'Телефон без NFC' : 'Вернуть NFC в телефон'}</button><button class="btn alt" data-do="reset">Начать заново</button></section>` + nav('#about')
 };
 
 let seen = '';
@@ -122,7 +122,7 @@ function bindCarousel() {
 }
 
 const actions = {
-  register() { S.registered = true; track('wallet_registered'); go('#home'); },
+  register() { S.registered = true; track('wallet_registered'); go(window.PMLab?.directAdd()?'#add':'#home'); },
   pick(id, source = 'tap') { if (id === S.active) return; S.active = id; track('wallet_card_selected', { card_type: type(id), source }); render(); },
   add(id) {
     S.cards[id] = 'added'; S.active = id; track('wallet_card_added', { card_type: type(id) });
@@ -184,7 +184,7 @@ app.addEventListener('click', e => {
 });
 addEventListener('hashchange', render);
 render();
-Analytics.banner(() => { track('wallet_opened'); });
+Analytics.banner(() => { track('wallet_opened'); if(!S.registered)track('wallet_screen_viewed',{screen:'welcome'}); });
 try { if (localStorage.getItem('wallet_consent') === 'yes') track('wallet_opened'); } catch (e) {}
 
 })();
